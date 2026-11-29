@@ -3,118 +3,92 @@ const vm = require('node:vm');
 const assert = require('node:assert/strict');
 const { test } = require('node:test');
 
-function setup({ audio = 'en-US.4', activeAudio = null, currentTrack = null, formats = null, pressed = 'false', ready = 4, tracks = [{ languageCode: 'en', kind: 'asr' }, { languageCode: 'en' }] } = {}) {
-  let mutation, resource, clickListener, keyListener, navigate;
-  const timers = [];
-  const selected = [];
-  let clicks = 0;
-  const video = { readyState: ready, paused: ready < 2, currentTime: ready < 2 ? 0 : 1 };
+function setup({ pressed = 'false', ready = 4 } = {}) {
+  const listeners = {}, timers = [];
+  let resource, clicks = 0, selected = { languageCode: 'fr', kind: 'asr' }, text = false;
+  const video = { readyState: ready, paused: false, currentTime: ready < 2 ? 0 : 1 };
   const button = { pressed, getAttribute() { return this.pressed; }, click() { clicks++; this.pressed = this.pressed === 'true' ? 'false' : 'true'; } };
-  const player = { classList: { contains: () => false }, getPlayerResponse: () => ({ streamingData: { adaptiveFormats: formats || [{ audioTrack: { id: audio, audioIsDefault: true } }] }, captions: { playerCaptionsTracklistRenderer: { captionTracks: tracks } } }),
-    getAudioTrack: () => activeAudio && (typeof activeAudio === 'string' ? { id: activeAudio } : activeAudio), getOption: () => selected.at(-1) || currentTrack, setOption(_module, _name, value) { selected.push(value); }, loadModule() {} };
-  const document = { querySelector(selector) { if (selector === '#movie_player') return player; if (selector === '#movie_player video.html5-main-video') return video; if (selector === '.ytp-subtitles-button') return button; return null; }, addEventListener(type, callback) { if (type === 'click') clickListener = callback; if (type === 'keydown') keyListener = callback; if (type === 'yt-navigate-finish') navigate = callback; } };
-  const context = { document, location: { pathname: '/watch', search: '?v=abc', origin: 'https://www.youtube.com' }, URL, URLSearchParams,
-    MutationObserver: class { constructor(cb) { mutation = cb; } observe() {} disconnect() {} },
-    PerformanceObserver: class { constructor(cb) { resource = cb; } observe() {} disconnect() {} },
-    setTimeout(cb) { timers.push(cb); return timers.length; }, clearTimeout() {} };
-  vm.runInNewContext(fs.readFileSync('extension/english-captions.js', 'utf8'), context);
-  return { player, button, video, selected, get clicks() { return clicks; }, mutation: () => mutation(), resource: entries => resource({ getEntries: () => entries }), user: () => clickListener({ isTrusted: true, target: { closest: () => true } }), menu: () => clickListener({ isTrusted: true, target: { closest: selector => selector === '.ytp-settings-menu .ytp-menuitem' } }), key: () => keyListener({ isTrusted: true, key: 'c', target: { closest: () => false } }), navigate: () => navigate(), timers, context };
+  const player = { classList: { contains: () => false }, getOption: () => selected, setOption() { throw Error('track must not be selected'); } };
+  const document = { querySelector(s) { return ({ '#movie_player': player, '#movie_player video.html5-main-video': video, '.ytp-subtitles-button': button, '.ytp-caption-segment': text ? {} : null })[s] || null; }, addEventListener(type, cb) { listeners[type] = cb; } };
+  const location = { pathname: '/watch', search: '?v=abc', origin: 'https://www.youtube.com' };
+  const context = { document, location, URL, URLSearchParams, performance: { now: () => 100 }, MutationObserver: class { observe() {} disconnect() {} }, PerformanceObserver: class { constructor(cb) { resource = cb; } observe() {} }, setTimeout(cb, delay) { timers.push({ cb, delay }); return timers.length; }, clearTimeout() {} };
+  vm.runInNewContext(fs.readFileSync('extension/captions-retry.js', 'utf8'), context);
+  const run = delay => { const pending = timers.filter(t => t.delay === delay); for (const t of pending) timers.splice(timers.indexOf(t), 1); pending.forEach(t => t.cb()); };
+  return { button, video, location, get clicks() { return clicks; }, run, resource: entries => resource({ getEntries: () => entries }), text: value => { text = value; }, track: value => { selected = value; }, navigate: () => listeners['yt-navigate-finish'](), playing: () => listeners.playing?.({ target: video }), user(trusted = true, activate = true) { listeners.click({ isTrusted: trusted, target: { closest: s => s === '.ytp-subtitles-button' } }); if (activate) button.click(); }, menu() { listeners.click({ isTrusted: true, target: { closest: s => s === '.ytp-settings-menu .ytp-menuitem' } }); } };
 }
+const empty = { name: 'https://www.youtube.com/api/timedtext?lang=fr&kind=asr&v=abc', responseStatus: 200, decodedBodySize: 0, startTime: 101 };
 
-test('enables original English captions with manual track preferred', () => {
-  const s = setup(); s.mutation();
-  assert.equal(s.clicks, 1); assert.equal(s.selected.at(-1).kind, undefined);
-});
-
-test('does not enable translated captions for foreign audio', () => {
-  const s = setup({ audio: 'ru-RU.1' }); s.mutation(); assert.equal(s.clicks, 0); assert.equal(s.selected.length, 0);
-});
-
-test('respects a manual change on the same video', () => {
-  const s = setup(); s.mutation(); s.user(); s.button.pressed = 'false'; s.mutation(); assert.equal(s.clicks, 1);
-});
-
-test('retries once only on same-origin empty successful English timedtext', () => {
-  const s = setup(); s.mutation();
-  const entry = { name: 'https://www.youtube.com/api/timedtext?lang=en&v=abc', responseStatus: 200, decodedBodySize: 0 };
-  s.resource([{ ...entry, name: 'https://example.com/api/timedtext?lang=en', responseStatus: 0 }]); assert.equal(s.clicks, 1);
-  s.resource([entry]); assert.equal(s.clicks, 2); s.timers.at(-1)(); assert.equal(s.clicks, 3);
-  s.resource([entry]); assert.equal(s.clicks, 3);
-});
-
-
-test('unknown single audio allows only unambiguous English ASR', () => {
-  const yes = setup({ audio: 'und.1', tracks: [{ languageCode: 'en', kind: 'asr' }] }); yes.mutation(); assert.equal(yes.clicks, 1);
-  const no = setup({ audio: 'und.1', tracks: [{ languageCode: 'en', kind: 'asr' }, { languageCode: 'ru', kind: 'asr' }] }); no.mutation(); assert.equal(no.clicks, 0);
-});
-
-test('rechecks captions after SPA navigation', () => {
-  const s = setup(); s.mutation(); s.user(); s.context.location.search = '?v=next'; s.button.pressed = 'false'; s.navigate(); assert.equal(s.clicks, 2);
-});
-
-test('does not retry a response for a different video or track', () => {
-  const s = setup(); s.mutation();
-  s.resource([{ name: 'https://www.youtube.com/api/timedtext?lang=en&v=other', responseStatus: 200, decodedBodySize: 0 },
-    { name: 'https://www.youtube.com/api/timedtext?lang=en&v=abc&kind=asr', responseStatus: 200, decodedBodySize: 0 }]);
-  assert.equal(s.clicks, 1);
-});
-
-
-test('uses und from active audio when format audio tracks are absent', () => {
-  const s = setup({ formats: [], activeAudio: 'und', tracks: [{ languageCode: 'en', kind: 'asr' }] });
-  s.mutation(); assert.equal(s.clicks, 1);
-});
-
-test('keeps an already selected English track and respects C key', () => {
-  const track = { languageCode: 'en', kind: 'asr' };
-  const s = setup({ tracks: [track], currentTrack: track, pressed: 'true' }); s.mutation();
-  assert.equal(s.clicks, 0); assert.equal(s.selected.length, 0);
-  s.key(); s.button.pressed = 'false'; s.mutation(); assert.equal(s.clicks, 0);
-});
-
-test('does not re-enable captions after user intervention during retry', () => {
-  const s = setup();
-  s.resource([{ name: 'https://www.youtube.com/api/timedtext?lang=en&v=abc', responseStatus: 200, decodedBodySize: 0 }]);
-  assert.equal(s.clicks, 2);
-  s.key(); s.timers.at(-1)();
-  assert.equal(s.clicks, 2);
-});
-
-test('does not act on stale player response during SPA transition', () => {
-  const s = setup();
-  s.player.getPlayerResponse = () => ({ videoDetails: { videoId: 'abc' }, streamingData: { adaptiveFormats: [{ audioTrack: { id: 'en', audioIsDefault: true } }] }, captions: { playerCaptionsTracklistRenderer: { captionTracks: [{ languageCode: 'en' }] } } });
-  s.context.location.search = '?v=next'; s.button.pressed = 'false'; s.navigate();
-  assert.equal(s.clicks, 1);
-});
-
-
-test('uses selected audio language info before the original format language', () => {
-  const s = setup({ audio: 'en-US.4', activeAudio: { id: 'opaque', getLanguageInfo: () => ({ id: 'ru-RU.4' }) } });
+test('does nothing without a trusted manual CC activation', () => {
+  const s = setup(); s.resource([empty]); s.run(2000);
   assert.equal(s.clicks, 0);
+  const synthetic = setup(); synthetic.user(false); synthetic.run(0); synthetic.resource([empty]);
+  assert.equal(synthetic.clicks, 1);
 });
 
-test('recognizes English from selected audio language info', () => {
-  const s = setup({ formats: [], activeAudio: { id: 'opaque', getLanguageInfo: () => ({ id: 'en-US.4' }) } });
+test('retries an empty response for the chosen track only once', () => {
+  const s = setup(); s.user(); s.run(0);
+  s.resource([empty]); assert.equal(s.clicks, 2); s.run(300); assert.equal(s.clicks, 3);
+  s.resource([empty]); assert.equal(s.clicks, 3);
+});
+
+test('ignores unrelated, nonempty, old or visible responses', () => {
+  const s = setup(); s.user(); s.run(0);
+  for (const entry of [{ ...empty, name: empty.name.replace('v=abc', 'v=other') }, { ...empty, name: empty.name.replace('lang=fr', 'lang=en') }, { ...empty, responseStatus: 404 }, { ...empty, decodedBodySize: 12 }, { ...empty, startTime: 99 }, { ...empty, startTime: undefined }]) s.resource([entry]);
+  s.text(true); s.resource([empty]); assert.equal(s.clicks, 1);
+});
+
+test('retries a buffering activation reset after playback starts once', () => {
+  const s = setup({ ready: 0 }); s.user(); s.run(0); s.button.pressed = 'false';
+  s.video.readyState = 4; s.video.currentTime = 1; s.playing(); s.run(2000);
+  assert.equal(s.clicks, 2); s.playing(); s.run(2000); assert.equal(s.clicks, 2);
+});
+
+test('does not retry a reset after an activation during playback', () => {
+  const s = setup(); s.user(); s.run(0); s.button.pressed = 'false'; s.playing(); s.run(2000);
   assert.equal(s.clicks, 1);
 });
 
-
-test('waits for active ready video before enabling and retries a startup reset once', () => {
-  const s = setup({ ready: 0 });
-  assert.equal(s.clicks, 0); assert.equal(s.selected.length, 0);
-  s.video.readyState = 2; s.video.paused = false; s.video.currentTime = 1; s.mutation();
-  assert.equal(s.clicks, 1);
-  s.button.pressed = 'false'; s.timers.at(-1)();
-  assert.equal(s.clicks, 2);
-  s.timers.at(-1)(); assert.equal(s.clicks, 2);
+test('manual disable, track change and navigation cancel a pending retry', () => {
+  for (const cancel of [s => s.user(), s => { s.menu(); s.track({ languageCode: 'en' }); s.run(0); }, s => { s.location.search = '?v=next'; s.navigate(); }]) {
+    const s = setup(); s.user(); s.run(0); s.resource([empty]); assert.equal(s.clicks, 2);
+    cancel(s); const before = s.clicks; s.run(300); assert.equal(s.clicks, before);
+  }
 });
 
 
-test('manual menu disabling cancels startup retry, while quality choice does not', () => {
-  const manual = setup(); const startup = manual.timers.at(-1);
-  manual.menu(); manual.button.pressed = 'false'; manual.timers.at(-1)(); startup();
-  assert.equal(manual.clicks, 1);
-  const quality = setup(); const qualityStartup = quality.timers.at(-1);
-  quality.menu(); quality.timers.at(-1)(); quality.button.pressed = 'false'; qualityStartup();
-  assert.equal(quality.clicks, 2);
+test('changing the selected track cancels a buffering retry', () => {
+  const s = setup({ ready: 0 }); s.user(); s.run(0); s.button.pressed = 'false';
+  s.track({ languageCode: 'en' }); s.video.readyState = 4; s.playing(); s.run(2000);
+  assert.equal(s.clicks, 1);
+});
+
+test('a quality menu selection does not cancel a pending retry', () => {
+  const s = setup(); s.user(); s.run(0); s.menu(); s.run(0); s.resource([empty]); s.run(300);
+  assert.equal(s.clicks, 3);
+});
+
+
+test('keeps manual intent while the player enables captions asynchronously', () => {
+  const s = setup(); s.track(null); s.user(true, false); s.run(0);
+  s.button.pressed = 'true'; s.track({ languageCode: 'fr', kind: 'asr' });
+  s.resource([empty]); s.run(300); assert.equal(s.clicks, 2);
+});
+
+test('a manual click during synthetic off cancels recovery without starting another attempt', () => {
+  const s = setup(); s.user(); s.run(0); s.resource([empty]);
+  s.user(); s.run(0); s.run(300); s.resource([empty]); s.run(300);
+  assert.equal(s.clicks, 3);
+});
+
+test('uses a track that appears after the button becomes pressed', () => {
+  const s = setup(); s.track(null); s.user(); s.run(0);
+  s.track({ languageCode: 'fr', kind: 'asr' }); s.resource([empty]); s.run(300);
+  assert.equal(s.clicks, 3);
+});
+
+test('expires manual intent and ignores a changed native track', () => {
+  const expired = setup(); expired.user(); expired.run(0); expired.run(15000); expired.resource([empty]);
+  assert.equal(expired.clicks, 1);
+  const changed = setup(); changed.user(); changed.run(0); changed.track({ languageCode: 'en' }); changed.resource([empty]);
+  assert.equal(changed.clicks, 1);
 });
