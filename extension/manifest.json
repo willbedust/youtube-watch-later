@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Watch Later — Quick Button",
-  "version": "1.0.3",
+  "version": "1.0.4",
   "description": "Кнопка «Смотреть позже» без открытия меню YouTube.",
   "minimum_chrome_version": "131",
   "icons": {
@@ -15,6 +15,12 @@
     "js": ["watch-later.js"],
     "css": ["watch-later.css"],
     "run_at": "document_idle",
+    "world": "MAIN",
+    "all_frames": false
+  }, {
+    "matches": ["https://www.youtube.com/*"],
+    "js": ["speed-sync.js"],
+    "run_at": "document_start",
     "world": "MAIN",
     "all_frames": false
   }]

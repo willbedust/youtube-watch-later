@@ -150,3 +150,46 @@ test('rejected service promise leaves no success or active operation', async () 
   assert.equal(api.active.has(state.id), false);
   assert.equal(api.uncertain.has(state.id), true);
 });
+
+test('speed sync follows replaced videos, navigation and an existing Enhancer installation', () => {
+  const manifest = JSON.parse(fs.readFileSync('extension/manifest.json', 'utf8'));
+  const entry = manifest.content_scripts.find(script => script.js?.includes('speed-sync.js'));
+  assert.ok(entry, 'speed sync content script is registered');
+  assert.deepEqual(entry.matches, ['https://www.youtube.com/*']);
+  assert.equal(entry.run_at, 'document_start');
+  assert.equal(entry.world, 'MAIN');
+  const script = fs.readFileSync('extension/speed-sync.js', 'utf8');
+  let observer;
+  let observed;
+  let currentVideo;
+  const player = { isConnected: true, classList: { contains: () => false }, querySelector: () => currentVideo };
+  const document = { documentElement: null, querySelector: () => player, addEventListener() {} };
+  class Media {
+    constructor(rate) { this.rate = rate; this.defaultRate = rate; this.isConnected = true; }
+    get playbackRate() { return this.rate; }
+    set playbackRate(value) { this.rate = value; }
+    get defaultPlaybackRate() { return this.defaultRate; }
+    set defaultPlaybackRate(value) { this.defaultRate = value; }
+  }
+  const context = { window: {}, document, location: { pathname: '/watch', search: '?v=first' }, URLSearchParams,
+    HTMLMediaElement: Media, MutationObserver: class { constructor(callback) { observer = callback; } observe(target) { observed = target; } } };
+  vm.createContext(context);
+  currentVideo = new Media(1.75);
+  vm.runInContext(script, context);
+  assert.equal(observed, document);
+  const oldVideo = currentVideo;
+  oldVideo.isConnected = false;
+  currentVideo = new Media(1);
+  observer();
+  assert.equal(currentVideo.playbackRate, 1.75);
+  assert.equal(currentVideo.defaultPlaybackRate, 1.75);
+  oldVideo.playbackRate = 2;
+  assert.equal(currentVideo.playbackRate, 2);
+  context.location.search = '?v=second';
+  currentVideo = new Media(1);
+  observer();
+  assert.equal(currentVideo.playbackRate, 1);
+  const existingObserver = observer;
+  vm.runInContext(script, context);
+  assert.equal(observer, existingObserver);
+});
