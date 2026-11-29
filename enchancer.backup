@@ -1,0 +1,128 @@
+{
+  "version": "3.0.19",
+  "settings": {
+    "applyvideofilters": false,
+    "backdropcolor": "#000000",
+    "backdropopacity": 85,
+    "blackbars": false,
+    "blockautoplay": true,
+    "blockhfrformats": false,
+    "blockwebmformats": false,
+    "boostvolume": false,
+    "cinemamode": false,
+    "cinemamodewideplayer": false,
+    "controlbar": {
+      "active": false,
+      "autohide": false,
+      "centered": true,
+      "position": "absolute"
+    },
+    "controls": [
+      "speed-minus",
+      "speed-plus",
+      "options"
+    ],
+    "controlsvisible": true,
+    "controlspeed": true,
+    "controlspeedmousebutton": false,
+    "controlvolume": false,
+    "controlvolumemousebutton": false,
+    "convertshorts": false,
+    "customcolors": {
+      "--main-color": "#ff0033",
+      "--main-background": "#111111",
+      "--second-background": "#181818",
+      "--hover-background": "#232323",
+      "--main-text": "#eff0f1",
+      "--dimmer-text": "#cccccc",
+      "--shadow": "#000000"
+    },
+    "customcss": "\n\n      \n\n\n      /* =====================================================\n         ИГРОТЕКА / PLAYABLES\n         ===================================================== */\n\n      ytd-rich-section-renderer:has(\n        a[href=\"/playables\"]\n      ),\n\n      ytd-rich-section-renderer:has(\n        a[href^=\"/playables/\"]\n      ),\n\n      ytd-rich-shelf-renderer:has(\n        a[href=\"/playables\"]\n      ),\n\n      ytd-rich-shelf-renderer:has(\n        a[href^=\"/playables/\"]\n      ),\n\n      grid-shelf-view-model:has(\n        a[href=\"/playables\"]\n      ),\n\n      grid-shelf-view-model:has(\n        a[href^=\"/playables/\"]\n      ),\n\n      yt-horizontal-list-renderer:has(\n        a[href=\"/playables\"]\n      ),\n\n      yt-horizontal-list-renderer:has(\n        a[href^=\"/playables/\"]\n      ),\n\n      ytd-shelf-renderer:has(\n        a[href=\"/playables\"]\n      ),\n\n      ytd-shelf-renderer:has(\n        a[href^=\"/playables/\"]\n      ) {\n        display: none !important;\n      }\n\n\n      /* =====================================================\n         ИГРОТЕКА В БОКОВОЙ ПАНЕЛИ\n         ===================================================== */\n\n      ytd-guide-entry-renderer:has(\n        a[href=\"/playables\"]\n      ),\n\n      ytd-guide-entry-renderer:has(\n        a[href^=\"/playables/\"]\n      ),\n\n      ytd-mini-guide-entry-renderer:has(\n        a[href=\"/playables\"]\n      ),\n\n      ytd-mini-guide-entry-renderer:has(\n        a[href^=\"/playables/\"]\n      ) {\n        display: none !important;\n      }\n\n\n      /* =====================================================\n         ЕЩЁ ТЕМЫ\n         ===================================================== */\n\n      ytd-browse[page-subtype=\"home\"]\n        ytd-rich-section-renderer:has(\n          .ytChipsShelfViewModelHost\n        ),\n\n      ytd-browse[page-subtype=\"home\"]\n        ytd-rich-section-renderer:has(\n          .ytdChipsShelfWithVideoShelfRendererHost\n        ),\n\n      ytd-browse[page-subtype=\"home\"]\n        ytd-rich-section-renderer:has(\n          ytd-chips-shelf-with-video-shelf-renderer\n        ) {\n        display: none !important;\n      }\n\n\n      /* =====================================================\n         SPONSOR / ЕСТЬ РЕКЛАМА\n         ===================================================== */\n\n      ytm-paid-content-overlay-renderer,\n\n      .ytmPaidContentOverlayHost,\n\n      .YtmPaidContentOverlayHost,\n\n      .ytm-paid-content-overlay-renderer,\n\n      .ytp-paid-content-overlay,\n\n      .ytp-paid-content-overlay-link,\n\n      [class*=\"PaidContentOverlay\"],\n\n      [class*=\"paidContentOverlay\"],\n\n      a[href*=\"support.google.com/youtube?p=ppp\"],\n\n      a[href*=\"support.google.com/youtube\"][href*=\"p=ppp\"],\n\n      a[href*=\"p=ppp\"] {\n        display: none !important;\n        visibility: hidden !important;\n        opacity: 0 !important;\n        pointer-events: none !important;\n      }\n\n    \n/* 7 карточек в ряд во всех rich-grid: главная, подписки, каналы и т. д. */\nytd-rich-grid-renderer {\n  --ytd-rich-grid-items-per-row: 7 !important;\n  --ytd-rich-grid-posts-per-row: 7 !important;\n}\n\n/* Старый вариант сеток каналов и плейлистов. */\nytd-grid-renderer > #items {\n  display: grid !important;\n  grid-template-columns: repeat(7, minmax(0, 1fr)) !important;\n  gap: 24px 16px !important;\n}\n\nytd-grid-renderer > #items > :is(\n  ytd-grid-video-renderer,\n  ytd-grid-playlist-renderer,\n  ytd-grid-channel-renderer,\n  ytd-grid-radio-renderer,\n  ytd-grid-show-renderer\n) {\n  width: 100% !important;\n  min-width: 0 !important;\n  margin: 0 !important;\n}\n\n/* Скрываем целые разделы бокового меню по их ссылкам, независимо от языка. */\nytd-guide-section-renderer:has(\n  :is(\n    a[href=\"/premium\"],\n    a[href^=\"/premium?\"],\n    a[href^=\"https://music.youtube.com\"],\n    a[href^=\"https://www.youtubekids.com\"]\n  )\n),\nytd-guide-section-renderer:has(\n  :is(\n    a[href=\"/feed/trending\"],\n    a[href=\"/feed/explore\"],\n    a[href=\"/gaming\"],\n    a[href=\"/feed/storefront\"],\n    a[href=\"/channel/UC-9-kyTW8ZkZNDHQJ6FgpwQ\"]\n  )\n) {\n  display: none !important;\n}\n\n/* Промобаннеры YouTube, включая предложения семейной подписки. */\nytd-statement-banner-renderer,\nytd-banner-promo-renderer,\n:is(ytd-rich-section-renderer, ytd-rich-item-renderer):has(\n  :is(ytd-statement-banner-renderer, ytd-banner-promo-renderer)\n) {\n  display: none !important;\n}\n\n/* Подборки спонсорства на главной, включая «Получайте от спонсорства больше». */\nytd-browse[page-subtype=\"home\"]\n:is(ytd-rich-section-renderer, ytd-rich-shelf-renderer, grid-shelf-view-model):has(\n  :is(\n    a[href^=\"/channel_memberships\"],\n    a[href^=\"https://www.youtube.com/channel_memberships\"],\n    .badge-style-type-members-only,\n    [aria-label=\"Только для спонсоров\"],\n    [aria-label=\"Members only\"],\n    [aria-label=\"Members-only\"]\n  )\n) {\n  display: none !important;\n}\n",
+    "customscript": "",
+    "customtheme": true,
+    "darktheme": true,
+    "date": 1795964746185,
+    "defaultvolume": false,
+    "disableautoplay": false,
+    "executescript": false,
+    "expanddescription": false,
+    "filter": "none",
+    "griditemsperrow": {
+      "channel": {
+        "shorts": {
+          "apply": false,
+          "count": 5
+        },
+        "videos": {
+          "apply": true,
+          "count": 6
+        }
+      },
+      "posts": {
+        "apply": false,
+        "count": 4
+      },
+      "shorts": {
+        "apply": false,
+        "count": 8
+      },
+      "videos": {
+        "apply": true,
+        "count": 6
+      }
+    },
+    "hidecardsendscreens": false,
+    "hidechat": false,
+    "hidecomments": true,
+    "hiderelated": false,
+    "hideshorts": true,
+    "ignoreplaylists": true,
+    "ignorepopupplayer": true,
+    "localecode": "en_US",
+    "localedir": "ltr",
+    "miniplayer": true,
+    "miniplayerposition": "top-left",
+    "miniplayersize": "480x270",
+    "newestcomments": false,
+    "overridespeeds": true,
+    "pauseforegroundtab": false,
+    "pausevideos": false,
+    "popuplayersize": "640x360",
+    "previousversion": "0.0.0",
+    "qualityembeds": "hd1080",
+    "qualityembedsfullscreen": "hd1080",
+    "qualityplaylists": "hd1440",
+    "qualityplaylistsfullscreen": "hd1080",
+    "qualityvideos": "hd1440",
+    "qualityvideosfullscreen": "hd1080",
+    "reload": false,
+    "reversemousewheeldirection": false,
+    "selectquality": true,
+    "selectqualityfullscreenoff": false,
+    "selectqualityfullscreenon": false,
+    "speed": 3,
+    "speedvariation": 0.25,
+    "stopvideos": false,
+    "theatermode": false,
+    "theme": "enhanced-dark",
+    "themevariant": "dark-lime.css",
+    "update": 1795964746185,
+    "vendorthemevariant": "youtube-deep-dark.css",
+    "videofilters": {
+      "blur": 0,
+      "brightness": 100,
+      "contrast": 100,
+      "grayscale": 0,
+      "rotation": 0,
+      "inversion": 0,
+      "saturation": 100,
+      "sepia": 0
+    },
+    "volume": 50,
+    "volumemultiplier": 2,
+    "volumevariation": 5,
+    "whatsnew": false,
+    "wideplayer": false,
+    "wideplayerviewport": false
+  }
+}
