@@ -1,10 +1,12 @@
 .ytwl-host { position: relative !important; anchor-scope: --ytwl-thumbnail; }
 .ytwl-thumbnail { anchor-name: --ytwl-thumbnail; }
+/* The detached preview otherwise stacks above the buttons inside search results. */
+ytd-search:has(.ytwl-thumbnail[style*="--ytd-video-preview-anchor"]) { z-index: auto !important; }
 .ytwl-button {
   position: absolute !important; position-anchor: --ytwl-thumbnail;
-  top: auto !important; right: auto !important;
-  left: calc(anchor(left) + 8px) !important;
-  bottom: calc(anchor(bottom) + 8px) !important;
+  right: auto !important; bottom: auto !important;
+  top: calc(anchor(top, anchor(--ytd-video-preview-anchor top, 0px)) + 8px) !important;
+  left: calc(anchor(left, anchor(--ytd-video-preview-anchor left, 0px)) + 8px) !important;
   z-index: 30 !important; display: grid !important; place-items: center !important;
   width: 32px !important; height: 32px !important; padding: 6px !important;
   min-width: 32px !important; margin: 0 !important; box-sizing: border-box !important;
