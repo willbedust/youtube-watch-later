@@ -182,6 +182,46 @@ ytd-banner-promo-renderer,
   display: none !important;
 }
 
+/* Брендовые полки "YouTube featured": предложения Premium, "Самые хайповые" и т. п. */
+ytd-brand-video-shelf-renderer,
+ytd-brand-video-singleton-renderer,
+ytd-rich-section-renderer:has(
+  :is(
+    ytd-brand-video-shelf-renderer,
+    ytd-brand-video-singleton-renderer,
+    .ytBadgeShapePromoted,
+    a[href="/premium"],
+    a[href^="/premium?"]
+  )
+) {
+  display: none !important;
+}
+
+/* Всплывающие предложения Premium и спонсорства, Premium-пункты в меню качества. */
+yt-mealbar-promo-renderer,
+ytd-mealbar-promo-renderer,
+tp-yt-paper-dialog:has(
+  :is(yt-mealbar-promo-renderer, ytd-mealbar-promo-renderer, upsell-view-model, ytd-offline-promo-renderer)
+),
+body:has(tp-yt-paper-dialog :is(upsell-view-model, ytd-offline-promo-renderer)) tp-yt-iron-overlay-backdrop,
+.ytp-quality-menu .ytp-menuitem:has(.ytp-premium-label) {
+  display: none !important;
+}
+
+/* Посты сообщества в ленте, подписках и поиске; вкладка "Сообщество" канала не затронута. */
+:is(ytd-browse[page-subtype="home"], ytd-browse[page-subtype="subscriptions"], ytd-search)
+:is(
+  ytd-rich-section-renderer:has(ytd-rich-item-renderer[is-post]),
+  ytd-rich-shelf-renderer:has(ytd-rich-item-renderer[is-post]),
+  ytd-rich-item-renderer[is-post],
+  ytd-rich-item-renderer:has(:is(ytd-post-renderer, ytd-shared-post-renderer)),
+  ytd-post-renderer,
+  ytd-shared-post-renderer,
+  ytd-backstage-post-thread-renderer
+) {
+  display: none !important;
+}
+
 /* Подборки спонсорства на главной, включая «Получайте от спонсорства больше». */
 ytd-browse[page-subtype="home"]
 :is(ytd-rich-section-renderer, ytd-rich-shelf-renderer, grid-shelf-view-model):has(
