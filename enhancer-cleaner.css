@@ -197,6 +197,13 @@ ytd-rich-section-renderer:has(
   display: none !important;
 }
 
+/* Одиночные карточки "YouTube featured" / "Try YouTube Premium" в рекомендациях и ленте. */
+:is(yt-lockup-view-model, ytd-rich-item-renderer):has(
+  :is(.ytBadgeShapePromoted, a[href="/premium"], a[href^="/premium?"])
+) {
+  display: none !important;
+}
+
 /* Всплывающие предложения Premium и спонсорства, Premium-пункты в меню качества. */
 yt-mealbar-promo-renderer,
 ytd-mealbar-promo-renderer,
