@@ -131,6 +131,8 @@
 ytd-rich-grid-renderer {
   --ytd-rich-grid-items-per-row: 7 !important;
   --ytd-rich-grid-posts-per-row: 7 !important;
+  /* YouTube ставит 36px под каждой карточкой, при 7 в ряд это слишком много. */
+  --ytd-rich-grid-row-margin: 16px !important;
 }
 
 /* Старый вариант сеток каналов и плейлистов. */

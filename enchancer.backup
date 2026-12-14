@@ -54,7 +54,7 @@
           "count": 5
         },
         "videos": {
-          "apply": true,
+          "apply": false,
           "count": 6
         }
       },
@@ -67,7 +67,7 @@
         "count": 8
       },
       "videos": {
-        "apply": true,
+        "apply": false,
         "count": 6
       }
     },
