@@ -182,6 +182,18 @@ ytd-banner-promo-renderer,
   display: none !important;
 }
 
+/* Рекламные карточки "Sponsored" в ленте и рекомендациях. */
+ytd-ad-slot-renderer,
+ytd-rich-item-renderer:has(ytd-ad-slot-renderer) {
+  display: none !important;
+}
+
+/* Метки расширения SponsorBlock: "Sponsor" на миниатюре закрывает кнопку WL, плашка у заголовка. */
+.sponsorThumbnailLabel,
+#categoryPillParent {
+  display: none !important;
+}
+
 /* Брендовые полки "YouTube featured": предложения Premium, "Самые хайповые" и т. п. */
 ytd-brand-video-shelf-renderer,
 ytd-brand-video-singleton-renderer,
