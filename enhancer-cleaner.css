@@ -154,8 +154,8 @@ ytd-grid-renderer > #items > :is(
   margin: 0 !important;
 }
 
-/* Скрываем целые разделы бокового меню по их ссылкам, независимо от языка. */
-ytd-guide-section-renderer:has(
+/* Скрываем пункты бокового меню по их ссылкам, независимо от языка. */
+ytd-guide-entry-renderer:has(
   :is(
     a[href="/premium"],
     a[href^="/premium?"],
@@ -163,7 +163,7 @@ ytd-guide-section-renderer:has(
     a[href^="https://www.youtubekids.com"]
   )
 ),
-ytd-guide-section-renderer:has(
+ytd-guide-entry-renderer:has(
   :is(
     a[href="/feed/trending"],
     a[href="/feed/explore"],
